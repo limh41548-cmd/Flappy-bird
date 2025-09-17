@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flappy Style Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: skyblue;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: skyblue;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const gravity = 0.4;
+    const jump = -8;
+    const groundHeight = 50;
+
+    let bird = {
+      x: 80,
+      y: 150,
+      radius: 15,
+      velocity: 0
+    };
+
+    let pipes = [];
+    let frame = 0;
+    let gameOver = false;
+    let score = 0;
+
+    // 점프 이벤트
+    document.addEventListener("keydown", () => {
+      if (!gameOver) bird.velocity = jump;
+      else restartGame();
+    });
+
+    document.addEventListener("click", () => {
+      if (!gameOver) bird.velocity = jump;
+      else restartGame();
+    });
+
+    function drawBird() {
+      ctx.beginPath();
+      ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "yellow";
+      ctx.fill();
+      ctx.closePath();
+    }
+
+    function drawGround() {
+      ctx.fillStyle = "green";
+      ctx.fillRect(0, canvas.height - groundHeight, canvas.width, groundHeight);
+    }
+
+    function drawPipes() {
+      ctx.fillStyle = "#6b2d1f"; // 검붉은~갈색
+      pipes.forEach(pipe => {
+        ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+        ctx.fillRect(pipe.x, canvas.height - groundHeight - pipe.bottom, pipe.width, pipe.bottom);
+      });
+    }
+
+    function updatePipes() {
+      if (frame % 90 === 0) {
+        let gap = 120;
+        let topHeight = Math.floor(Math.random() * (canvas.height - groundHeight - gap - 100)) + 50;
+        let bottomHeight = canvas.height - groundHeight - gap - topHeight;
+        pipes.push({
+          x: canvas.width,
+          width: 50,
+          top: topHeight,
+          bottom: bottomHeight,
+          passed: false
+        });
+      }
+
+      pipes.forEach(pipe => {
+        pipe.x -= 2;
+        // 점수 체크
+        if (!pipe.passed && pipe.x + pipe.width < bird.x - bird.radius) {
+          score++;
+          pipe.passed = true;
+        }
+      });
+
+      // 오래된 파이프 제거
+      if (pipes.length && pipes[0].x + pipes[0].width < 0) {
+        pipes.shift();
+      }
+    }
+
+    function detectCollision() {
+      for (let pipe of pipes) {
+        if (
+          bird.x + bird.radius > pipe.x &&
+          bird.x - bird.radius < pipe.x + pipe.width &&
+          (bird.y - bird.radius < pipe.top ||
+           bird.y + bird.radius > canvas.height - groundHeight - pipe.bottom)
+        ) {
+          gameOver = true;
+        }
+      }
+      if (bird.y + bird.radius > canvas.height - groundHeight) {
+        gameOver = true;
+      }
+    }
+
+    function drawScore() {
+      ctx.fillStyle = "black";
+      ctx.font = "24px Arial";
+      ctx.fillText("Score: " + score, 10, 30);
+    }
+
+    function restartGame() {
+      bird = { x: 80, y: 150, radius: 15, velocity: 0 };
+      pipes = [];
+      frame = 0;
+      score = 0;
+      gameOver = false;
+    }
+
+    function drawGameOver() {
+      ctx.fillStyle = "black";
+      ctx.font = "30px Arial";
+      ctx.fillText("Game Over", canvas.width / 2 - 80, canvas.height / 2);
+      ctx.font = "20px Arial";
+      ctx.fillText("Final Score: " + score, canvas.width / 2 - 70, canvas.height / 2 + 40);
+      ctx.fillText("Press any key or click to restart", canvas.width / 2 - 150, canvas.height / 2 + 80);
+    }
+
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      drawGround();
+      drawPipes();
+      drawBird();
+      drawScore();
+
+      if (!gameOver) {
+        bird.velocity += gravity;
+        bird.y += bird.velocity;
+        updatePipes();
+        detectCollision();
+        frame++;
+      } else {
+        drawGameOver();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
